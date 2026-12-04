@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>動物タイムアタック！</title>
+
+<style>
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background: #f0f8ff;
+  font-family: sans-serif;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#app {
+  width: min(100vw, 133.333vh);
+  height: min(75vw, 100vh);
+  aspect-ratio: 4 / 3;
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #f0f8ff;
+  container-type: size;
+}
+
+/* iPad画面の下に表示する16:9動画 */
+#animationSection {
+  width: min(100vw, 133.333vh);
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 20px;
+  background: #111;
+  overflow: hidden;
+}
+
+#bottomAnimation {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.screen {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.screen.active { display: block; }
+
+.app-title {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 32px;
+  color: #333;
+  margin: 0;
+  z-index: 5;
+}
+
+.back-button {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 20;
+  font-size: 18px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 2px solid #aaa;
+  background: white;
+  color: #333;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* モード選択 */
+
+#modeScreen {
+  padding-top: 90px;
+  text-align: center;
+}
+
+.mode-message {
+  font-size: 22px;
+  margin: 20px 0 35px;
+}
+
+.mode-select {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 40px;
+  margin-top: 20px;
+}
+
+.mode-button {
+  width: 240px;
+  height: 180px;
+  font-size: 28px;
+  font-weight: bold;
+  border-radius: 20px;
+  border: 3px solid #ccc;
+  background: white;
+  cursor: pointer;
+}
+
+/* 動物選択：iPadの4:3画面内に3列×3行で配置 */
+
+#selectScreen {
+  padding: 70px 2% 10px;
+  text-align: center;
+}
+
+.select-message {
+  font-size: clamp(15px, 2.5cqh, 20px);
+  line-height: 1.3;
+  margin: 5px 0 8px;
+}
+
+.animal-select {
+  width: 94%;
+  height: calc(100% - 115px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.animal-card {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.animal-card.selected {
+  background: transparent;
+  border: none;
+}
+
+.animal-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: transform 0.2s, filter 0.2s;
+}
+
+/* 選択中は画像の不透明部分に沿ってオレンジ色の影を付ける */
+.animal-card.selected .animal-icon {
+  transform: scale(1.04);
+  filter:
+    drop-shadow(2px 0 0 #ff9800)
+    drop-shadow(-2px 0 0 #ff9800)
+    drop-shadow(0 2px 0 #ff9800)
+    drop-shadow(0 -2px 0 #ff9800);
+}
+
+.animal-empty {
+  width: 100%;
+  height: 100%;
+}
+
+#startBtn {
+  margin-top: 5px;
+  background: #4CAF50;
+  color: white;
+  box-shadow: 0 4px #2e7d32;
+  font-size: clamp(18px, 3.2cqh, 26px);
+  padding: 10px 40px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* 競技画面 */
+
+#gameScreen {
+  padding-top: 65px;
+  text-align: center;
+}
+
+.game-message {
+  font-size: 24px;
+  margin: 20px 0 5px;
+}
+
+.anim-box {
+  height: 190px;
+  margin: 5px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#gameIcon {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+}
+
+/* みんなでかけっこ：動物画像の場所に名前入力 */
+#raceNameEntry {
+  display: none;
+  width: min(80%, 520px);
+  margin: 0 auto;
+  padding: 18px;
+  background: rgba(255,255,255,0.92);
+  border: 3px solid #ccc;
+  border-radius: 18px;
+}
+#raceNameEntry label {
+  display: block;
+  font-size: clamp(18px, 3cqh, 26px);
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+#raceNameInput {
+  width: 100%;
+  padding: 12px;
+  font-size: clamp(20px, 3.5cqh, 30px);
+  border: 2px solid #888;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.running {
+  animation: bounce 0.4s infinite alternate ease-in-out;
+}
+
+@keyframes bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-20px); }
+}
+
+.timer {
+  font-size: 80px;
+  font-family: monospace;
+  font-weight: bold;
+  color: #222;
+  margin: 5px 0 15px;
+}
+
+#goalBtn, #raceStartBtn {
+  color: white;
+  font-size: 28px;
+  padding: 16px 50px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#goalBtn {
+  background: #f44336;
+  box-shadow: 0 4px #c62828;
+}
+
+#raceStartBtn {
+  background: #4CAF50;
+  box-shadow: 0 4px #2e7d32;
+}
+
+#countdownText {
+  font-size: 50px;
+  font-weight: bold;
+  color: #e91e63;
+  height: 60px;
+}
+
+
+/* ==========================
+   結果画面
+========================== */
+
+#resultScreen {
+  position: absolute;
+  inset: 0;
+  background-image: url("animal/haikei.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+
+/* --------------------------
+   レイヤー 4：背景の一つ前
+   四角は既存のものを使用
+-------------------------- */
+
+#resultBlueRect {
+  position: absolute;
+  left: 58.17%;
+  top: 48.14%;
+  width: 38.00%;
+  height: 22.00%;
+  background: #8fe7f5;
+  border-radius: 22px;
+  z-index: 1;
+}
+
+
+
+/* 近いタイムの動物画像：独立 */
+#nearAnimal {
+  position: absolute;
+  left: 32.81%;
+  top: 89.28%;
+  width: 7.76%;
+  height: 3.61%;
+  object-fit: contain;
+  z-index: 4;
+  pointer-events: none;
+}
+
+
+/* 近いタイムの文字：各要素を個別に動かせる */
+.near-animal-title {
+  position: absolute;
+  left: 72%;
+  top: 76%;
+  width: 25%;
+  height: 5%;
+  font-size: clamp(15px, 2.4cqh, 24px);
+  z-index: 3;
+}
+.near-animal-name {
+  position: absolute;
+  left: 72%;
+  top: 82%;
+  width: 20%;
+  height: 5%;
+  font-size: clamp(16px, 2.8cqh, 28px);
+  font-weight: bold;
+  z-index: 3;
+}
+.near-animal-time {
+  position: absolute;
+  left: 72%;
+  top: 87%;
+  width: 20%;
+  height: 5%;
+  font-size: clamp(14px, 2.2cqh, 22px);
+  z-index: 3;
+}
+
+
+
+/* --------------------------
+   レイヤー 2：文字
+-------------------------- */
+
+.result-heading {
+  position: absolute;
+  left: 4.00%;
+  top: 3.00%;
+  width: 90.00%;
+  height: 10.49%;
+  font-size: 38px;
+  font-weight: bold;
+  margin: 0;
+  z-index: 3;
+}
+
+.your-time-label {
+  position: absolute;
+  left: 59.22%;
+  top: 50.92%;
+  width: 15.98%;
+  height: 4.58%;
+  font-size: clamp(16px, 2.4cqh, 25px);
+  z-index: 3;
+}
+
+.your-time {
+  position: absolute;
+  left: 63.51%;
+  top: 57.84%;
+  width: 25.04%;
+  height: 9.54%;
+  font-size: 50px;
+  font-family: monospace;
+  font-weight: bold;
+  z-index: 3;
+}
+
+#resultText {
+  position: absolute;
+  left: 54.00%;
+  top: 27.00%;
+  width: 42.00%;
+  height: 22.00%;
+  text-align: center;
+  overflow: hidden;
+  z-index: 3;
+}
+
+.result-win {
+  font-size: clamp(40px, 8cqh, 80px);
+  color: #e91e63;
+  font-weight: bold;
+}
+
+.result-lose {
+  font-size: clamp(24px, 4.8cqh, 48px);
+  color: #2196f3;
+  font-weight: bold;
+}
+
+.near-animal-title {
+  position: absolute;
+  left: 5%;
+  top: 12%;
+  font-size: clamp(15px, 2.4cqh, 24px);
+  z-index: 3;
+}
+
+
+
+/* --------------------------
+   レイヤー 1：動物画像 最前面
+-------------------------- */
+
+.result-animal-area {
+  position: absolute;
+  left: 5.71%;
+  top: 29.95%;
+  width: 46.00%;
+  height: 51.00%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  z-index: 4;
+  pointer-events: none;
+}
+
+#resultAnimal {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: relative;
+  z-index: 4;
+}
+
+
+/* --------------------------
+   みんなでかけっこランキング
+-------------------------- */
+
+#raceResult {
+  display: none;
+  position: absolute;
+  inset: 0;
+  padding: 75px 35px 25px;
+  overflow: auto;
+  text-align: center;
+  z-index: 5;
+}
+
+#raceResult h2 {
+  font-size: 34px;
+  margin: 0 0 10px;
+}
+
+#raceResult .race-final-time {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+#rankingList {
+  width: 85%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+#rankingList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 18px;
+  margin: 5px 0;
+  background: rgba(255,255,255,0.88);
+  border: 2px solid #ddd;
+  border-radius: 12px;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+#rankingList li.player-ranking {
+  background: #fff0a8;
+  border-color: #ff9800;
+}
+
+#rankingResetBtn {
+  display: block;
+  margin: 12px auto 0;
+  padding: 9px 18px;
+  font-size: 16px;
+  font-weight: bold;
+  border: 2px solid #b71c1c;
+  border-radius: 10px;
+  color: #b71c1c;
+  background: #fff;
+  cursor: pointer;
+}
+
+.rank-name {
+  text-align: left;
+}
+
+.rank-time {
+  font-family: monospace;
+  white-space: nowrap;
+}
+
+/* --------------------------
+   リセットボタン
+-------------------------- */
+
+#resetBtn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24%;
+  height: 10%;
+  background: url("animal/modoru.png") center / contain no-repeat;
+  border: none;
+  cursor: pointer;
+  z-index: 200;
+}
+
+/* --------------------------
+   レイアウト調整ボタン
+-------------------------- */
+
+#layoutEditBtn {
+  position: absolute;
+  left: 2%;
+  bottom: 2%;
+  z-index: 300;
+  padding: 8px 12px;
+  border: 2px solid #444;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#layoutEditorPanel {
+  position: absolute;
+  right: 1%;
+  top: 1%;
+  width: min(330px, 44%);
+  max-height: 32%;
+  z-index: 500;
+  padding: 8px;
+  font-size: 13px;
+  background: rgba(255,255,255,.97);
+  border: 2px solid #555;
+  border-radius: 12px;
+  overflow: auto;
+  text-align: left;
+}
+
+#layoutEditorPanel button {
+  margin: 3px;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+
+#layoutEditorPanel .editor-tab {
+  background: #e6f4ff;
+  border: 1px solid #7ab4d8;
+  border-radius: 7px;
+  font-weight: bold;
+}
+
+#layoutEditorPanel textarea {
+  display: block;
+  width: 100%;
+  height: 95px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.layout-editing [data-layout-edit] {
+  outline: 2px dashed #1976d2 !important;
+  cursor: move !important;
+  touch-action: none;
+  pointer-events: auto !important;
+}
+
+.layout-editing [data-layout-edit].layout-selected {
+  outline: 3px solid #ff9800 !important;
+}
+
+.layout-resize-handle {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  background: #1976d2;
+  border: 2px solid #fff;
+  border-radius: 5px;
+  z-index: 9999;
+  cursor: nwse-resize;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+#layoutEditorPanel,
+#layoutEditBtn {
+  pointer-events: auto;
+}
+
+@media (max-width: 600px) {
+  #layoutEditorPanel {
+    width: 48%;
+    max-height: 40%;
+    font-size: 12px;
+  }
+}
+
+/* 結果画面レイアウト：指定座標 */
+/* CSS：<style>内の最後に追加 */
+.result-heading { left:4.00%; top:3.00%; width:90.00%; height:10.49%; }
+#resultBlueRect { left:58.17%; top:48.14%; width:38.00%; height:22.00%; }
+.result-animal-area { left:6.14%; top:29.17%; width:46.00%; height:51.00%; }
+.your-time-label { left:59.22%; top:50.92%; width:18.91%; height:4.70%; }
+.your-time { left:63.51%; top:57.84%; width:28.56%; height:9.73%; }
+#resultText { left:55.91%; top:36.00%; width:42.00%; height:22.00%; }
+#nearAnimal { left:41.85%; top:72.68%; width:27.29%; height:19.27%; }
+.near-animal-title { left:5.63%; top:76.78%; width:25.00%; height:5.00%; }
+#nearAnimalName { left:37.34%; top:79.45%; width:20.00%; height:5.00%; }
+#nearAnimalTime { left:40.28%; top:84.84%; width:20.00%; height:5.00%; }</style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <!-- モード選択 -->
+
+  <div id="modeScreen" class="screen active">
+    <h1 class="app-title">動物タイムアタック！</h1>
+    <p class="mode-message">モードを選んでね</p>
+
+    <div class="mode-select">
+      <button class="mode-button" onclick="selectMode('battle')">
+        🐾<br>ひとりでかけっこ！
+      </button>
+
+      <button class="mode-button" onclick="selectMode('race')">
+        🏃<br>みんなでかけっこ！
+      </button>
+    </div>
+  </div>
+
+  <!-- 動物選択 -->
+
+  <div id="selectScreen" class="screen">
+    <h1 class="app-title">動物タイムアタック！</h1>
+
+    <button class="back-button" onclick="showScreen('modeScreen')">
+      ← 戻る
+    </button>
+
+    <p class="select-message">対戦したい動物を選んでね</p>
+
+    <div class="animal-select">
+      <button class="animal-card" type="button"
+        aria-label="チーター"
+        onclick="selectAnimal('cheetah',5,'チーター','animal/tora.png',this)">
+        <img class="animal-icon" src="animal/tora.png" alt="チーター">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="うさぎ"
+        onclick="selectAnimal('rabbit',10,'うさぎ','animal/usagi.png',this)">
+        <img class="animal-icon" src="animal/usagi.png" alt="うさぎ">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="カメ"
+        onclick="selectAnimal('turtle',20,'カメ','animal/kame.png',this)">
+        <img class="animal-icon" src="animal/kame.png" alt="カメ">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="ネコ"
+        onclick="selectAnimal('cat',8,'ネコ','animal/neko.png',this)">
+        <img class="animal-icon" src="animal/neko.png" alt="ネコ">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="ウマ"
+        onclick="selectAnimal('horse',7,'ウマ','animal/uma.png',this)">
+        <img class="animal-icon" src="animal/uma.png" alt="ウマ">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="ネズミ"
+        onclick="selectAnimal('mouse',18,'ネズミ','animal/nezumi.png',this)">
+        <img class="animal-icon" src="animal/nezumi.png" alt="ネズミ">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="リス"
+        onclick="selectAnimal('risu',9,'リス','animal/risu.png',this)">
+        <img class="animal-icon" src="animal/risu.png" alt="リス">
+      </button>
+
+      <button class="animal-card" type="button" aria-label="豚"
+        onclick="selectAnimal('buta',12,'豚','animal/buta.png',this)">
+        <img class="animal-icon" src="animal/buta.png" alt="豚">
+      </button>
+
+      <!-- 9体目のための空きスペース：画像はまだ置かない -->
+      <div class="animal-empty" aria-hidden="true"></div>
+    </div>
+
+    <button id="startBtn" disabled>スタート！</button>
+  </div>
+
+  <!-- 競技画面 -->
+
+  <div id="gameScreen" class="screen">
+    <h1 class="app-title">動物タイムアタック！</h1>
+
+    <!-- みんなでかけっこ専用の戻るボタン -->
+    <button id="raceBackBtn" class="back-button"
+      style="display:none" onclick="backToModeScreen()">
+      ← モード選択に戻る
+    </button>
+
+    <p class="game-message" id="gameMessage">
+      動物より速くゴールしよう！
+    </p>
+
+    <div class="anim-box">
+      <img id="gameIcon" class="running"
+        src="animal/tora.png" alt="動物">
+      <div id="raceNameEntry">
+        <label for="raceNameInput">参加する名前を入力してね</label>
+        <input id="raceNameInput" type="text" maxlength="20" placeholder="名前" autocomplete="off">
+      </div>
+    </div>
+
+    <div id="countdownText"></div>
+    <div class="timer" id="gameTimer">00.00</div>
+
+    <button id="raceStartBtn" style="display:none">
+      スタート（3秒カウント）
+    </button>
+
+    <button id="goalBtn">ゴール！</button>
+  </div>
+
+  <!-- 結果画面 -->
+
+  <div id="resultScreen" class="screen">
+
+    <div class="result-heading" data-layout-edit=".result-heading">
+      ひとりでかけっこ！
+    </div>
+
+    <div id="resultBlueRect" data-layout-edit="#resultBlueRect" aria-label="既存の水色角丸四角"></div>
+<!-- ひとりでかけっこ用の結果 -->
+
+    <div id="battleResult">
+      <div class="result-animal-area" data-layout-edit=".result-animal-area">
+        <img id="resultAnimal" src="animal/tora.png" alt="動物">
+      </div>
+
+      <div class="your-time-box">
+        <div class="your-time-label" data-layout-edit=".your-time-label">あなたのタイム</div>
+        <div class="your-time" id="resultTime" data-layout-edit=".your-time">0.00 秒</div>
+      </div>
+
+
+      <div id="resultText" data-layout-edit="#resultText"></div>
+<!-- 近いタイムの動物画像：独立 -->
+      <img id="nearAnimal" src="animal/neko.png" alt="近いタイムの動物" data-layout-edit="#nearAnimal">
+
+      <!-- 近いタイムの文字：それぞれ独立して移動・サイズ調整 -->
+      <div class="near-animal-title" data-layout-edit=".near-animal-title">近いタイムの動物</div>
+      <div class="near-animal-name" id="nearAnimalName" data-layout-edit="#nearAnimalName">ネコ</div>
+      <div class="near-animal-time" id="nearAnimalTime" data-layout-edit="#nearAnimalTime">8.00秒</div>
+    </div>
+
+
+    <!-- みんなでかけっこ用のランキング -->
+
+    <div id="raceResult">
+      <h2>🏆 かけっこランキング</h2>
+      <div class="race-final-time">
+        あなたのタイム：<span id="raceFinalTime">0.00</span> 秒
+      </div>
+      <ol id="rankingList"></ol>
+      <button id="rankingResetBtn" type="button">ランキング記録をリセット</button>
+    </div>
+<button id="resetBtn"></button>
+    <button id="layoutEditBtn" type="button">レイアウト調整</button>
+    <div id="layoutEditorPanel" style="display:none">
+      <div><strong>結果画面レイアウト調整</strong> <button id="layoutEditCloseBtn" type="button">閉じる</button></div>
+      <div><button class="editor-tab" id="editorMoveTab" type="button">配置・サイズ</button><button class="editor-tab" id="editorSaveTab" type="button">座標保存</button></div>
+      <div id="editorMoveContent">対象をドラッグで移動。選択後、青い角をドラッグしてサイズ変更できます。</div>
+      <div id="editorSaveContent" style="display:none"><button id="layoutSaveBtn" type="button">CSSを保存・コピー</button><textarea id="layoutCoordinates" readonly></textarea></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- iPad画面の下に流す16:9アニメーション -->
+<div id="animationSection">
+  <video id="bottomAnimation" muted playsinline>
+    お使いのブラウザは動画の再生に対応していません。
+  </video>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+<script>
+/* Firebase設定 */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBeBq025YbCEJcSVKtG2vIsSAeWR4q28n",
+  authDomain: "challenge-60469.firebaseapp.com",
+  databaseURL: "https://challenge-60469-default-rtdb.firebaseio.com",
+  projectId: "challenge-60469",
+  storageBucket: "challenge-60469.firebasestorage.app",
+  messagingSenderId: "777844108456",
+  appId: "1:777844108456:web:2c71509712f965ed6ea69d"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const timerRef = firebase.database().ref("timer");
+const raceRecordsRef = firebase.database().ref("raceRecords");
+
+/* 動物の目標タイム */
+
+const animals = [
+  { id: "cheetah", targetTime: 1, name: "チーター", icon: "animal/tora.png" },
+  { id: "rabbit", targetTime: 2.5, name: "うさぎ", icon: "animal/usagi.png" },
+  { id: "turtle", targetTime: 10, name: "カメ", icon: "animal/kame.png" },
+  { id: "cat", targetTime: 2, name: "ネコ", icon: "animal/neko.png" },
+  { id: "horse", targetTime: 1.5, name: "ウマ", icon: "animal/uma.png" },
+  { id: "mouse", targetTime: 3.5, name: "ネズミ", icon: "animal/nezumi.png" },
+  { id: "risu", targetTime: 3.3, name: "リス", icon: "animal/risu.png" },
+  { id: "buta", targetTime: 4.1, name: "豚", icon: "animal/buta.png" }
+];
+
+let currentAnimal = null;
+let currentMode = "battle";
+let timerInterval = null;
+let countdownInterval = null;
+let startTime = 0;
+let racePlayerName = "";
+
+/*
+  動物ごとの動画ファイル名設定
+  動画はHTMLファイルと同じ階層にある「アニメーション」フォルダーに入れる。
+  下のファイル名を、実際の動画ファイル名に合わせて変更してください。
+  例：「猫.mp4」という動画なら cat: "猫.mp4"
+*/
+const animalVideoFiles = {
+  cheetah: "tora.mp4",
+  rabbit: "usagi.mp4",
+  turtle: "kame.mp4",
+  cat: "neko.mp4",
+  horse: "uma.mp4",
+  mouse: "nezumi.mp4",
+  risu: "risu.mp4",
+  buta: "buta.mp4"
+};
+
+function playAnimalVideo(animalId) {
+  const fileName = animalVideoFiles[animalId];
+  const video = document.getElementById("bottomAnimation");
+
+  if (!fileName || !video) return;
+
+  const videoPath = "アニメーション/" + fileName;
+
+  // 同じ動画なら読み込み直さず、そのまま再生
+  if (video.dataset.currentVideo !== videoPath) {
+    video.pause();
+    video.src = videoPath;
+    video.dataset.currentVideo = videoPath;
+    video.load();
+  }
+
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(error => {
+      console.log("動画を再生できませんでした。動画名と保存場所を確認してください。", error);
+    });
+  }
+}
+
+function stopAnimalVideo() {
+  const video = document.getElementById("bottomAnimation");
+  if (!video) return;
+
+  video.pause();
+  video.currentTime = 0;
+  video.removeAttribute("src");
+  delete video.dataset.currentVideo;
+  video.load();
+}
+
+/* 画面切り替え */
+
+function showScreen(screenId) {
+  document.querySelectorAll(".screen").forEach(screen => {
+    screen.classList.remove("active");
+  });
+
+  document.getElementById(screenId).classList.add("active");
+}
+
+/* モード選択 */
+
+function selectMode(mode) {
+  currentMode = mode;
+
+  if (mode === "battle") {
+    document.getElementById("raceBackBtn").style.display = "none";
+    showScreen("selectScreen");
+    return;
+  }
+
+  // みんなでかけっこ
+  // 1台のiPadでもスタートとゴールを操作できる
+
+  document.getElementById("gameMessage").textContent =
+    "3秒後にスタート！ゴールでタイムを止めよう";
+
+  document.getElementById("gameIcon").style.display = "none";
+  document.getElementById("raceNameEntry").style.display = "block";
+  document.getElementById("raceNameInput").disabled = false;
+  document.getElementById("raceNameInput").value = racePlayerName;
+  document.getElementById("gameTimer").textContent = "00.00";
+  document.getElementById("countdownText").textContent = "";
+  document.getElementById("raceStartBtn").style.display = "inline-block";
+  document.getElementById("raceBackBtn").style.display = "inline-block";
+  document.getElementById("goalBtn").style.display = "inline-block";
+  document.getElementById("goalBtn").disabled = true;
+
+  showScreen("gameScreen");
+}
+
+/* みんなでかけっこ画面からモード選択に戻る */
+
+async function backToModeScreen() {
+  stopAnimalVideo();
+  clearInterval(timerInterval);
+  clearInterval(countdownInterval);
+
+  startTime = 0;
+
+  document.getElementById("raceStartBtn").disabled = false;
+  document.getElementById("goalBtn").disabled = true;
+  document.getElementById("gameTimer").textContent = "00.00";
+  document.getElementById("countdownText").textContent = "";
+  document.getElementById("gameIcon").classList.remove("running");
+  document.getElementById("gameIcon").style.display = "block";
+  document.getElementById("raceNameEntry").style.display = "none";
+  document.getElementById("raceNameInput").disabled = false;
+  document.getElementById("raceBackBtn").style.display = "none";
+
+  // Firebaseにもリセットを反映
+  // 別のiPadもモード選択画面に戻る
+
+  await timerRef.set({
+    mode: "race",
+    status: "idle",
+    startTime: 0,
+    goalTime: 0,
+    animal: null
+  });
+
+  showScreen("modeScreen");
+}
+
+/* 動物選択 */
+
+function selectAnimal(id, targetTime, name, icon, card) {
+  currentAnimal = { id, targetTime, name, icon };
+
+  document.querySelectorAll(".animal-card").forEach(item => {
+    item.classList.remove("selected");
+  });
+
+  card.classList.add("selected");
+  document.getElementById("startBtn").disabled = false;
+  stopAnimalVideo();
+}
+
+/* ひとりでかけっこスタート */
+
+document.getElementById("startBtn").addEventListener("click", async () => {
+  if (!currentAnimal) return;
+
+  currentMode = "battle";
+
+  clearInterval(timerInterval);
+  clearInterval(countdownInterval);
+
+  const countdownEnd = Date.now() + 3000;
+
+  // ひとりでかけっこも、3秒カウントダウンしてから計測開始
+  await timerRef.set({
+    mode: "battle",
+    status: "countdown",
+    countdownEnd: countdownEnd,
+    startTime: 0,
+    goalTime: 0,
+    animal: currentAnimal
+  });
+});
+
+/* みんなでかけっこ：名前入力 */
+
+document.getElementById("raceNameInput").addEventListener("input", event => {
+  racePlayerName = event.target.value.trim();
+});
+
+/* みんなでかけっこ：3秒カウントダウン */
+
+document.getElementById("raceStartBtn").addEventListener("click", async () => {
+  const button = document.getElementById("raceStartBtn");
+  button.disabled = true;
+
+  clearInterval(timerInterval);
+  clearInterval(countdownInterval);
+
+  const countdownEnd = Date.now() + 3000;
+
+  racePlayerName = document.getElementById("raceNameInput").value.trim() || "参加者";
+  document.getElementById("raceNameInput").disabled = true;
+
+  await timerRef.set({
+    mode: "race",
+    status: "countdown",
+    countdownEnd: countdownEnd,
+    startTime: 0,
+    goalTime: 0,
+    animal: null,
+    playerName: racePlayerName
+  });
+});
+
+/* ゴールボタン：transactionで終了状態を安全に確定 */
+
+document.getElementById("goalBtn").addEventListener("click", async () => {
+  try {
+    const result = await timerRef.transaction(current => {
+      if (!current || current.status !== "running") return;
+      current.goalTime = Date.now();
+      current.status = "finished";
+      return current;
+    });
+
+    if (result.committed) {
+      console.log("ゴール成功！");
+    } else {
+      console.log("ゴール処理は中止されました。現在の状態:", result.snapshot.val());
+    }
+  } catch (error) {
+    console.error("ゴール処理に失敗しました:", error);
+  }
+});
+
+
+/* 一番近いタイムの動物 */
+
+function findNearestAnimal(finalTime) {
+  let nearest = null;
+  let smallestDifference = Infinity;
+
+  animals.forEach(animal => {
+    if (animal.id === currentAnimal.id) return;
+
+    const difference = Math.abs(finalTime - animal.targetTime);
+
+    if (difference < smallestDifference) {
+      smallestDifference = difference;
+      nearest = animal;
+    }
+  });
+
+  return nearest;
+}
+
+/* ひとりでかけっこの結果 */
+
+function showBattleResult(finalTime, targetAnimal) {
+  document.getElementById("resultScreen").style.backgroundImage =
+    'url("animal/haikei.png")';
+
+  document.getElementById("battleResult").style.display = "block";
+  document.getElementById("raceResult").style.display = "none";
+
+  document.querySelector(".result-heading").textContent =
+    "ひとりでかけっこ！";
+
+  document.getElementById("resultAnimal").src = targetAnimal.icon;
+  document.getElementById("resultTime").textContent =
+    finalTime.toFixed(2) + " 秒";
+
+  const resultText = document.getElementById("resultText");
+
+  if (finalTime <= targetAnimal.targetTime) {
+    resultText.innerHTML = '<div class="result-win">かち！</div>';
+  } else {
+    resultText.innerHTML = '<div class="result-lose">まけ！</div>';
+  }
+
+  const nearest = findNearestAnimal(finalTime);
+
+  if (nearest) {
+    document.getElementById("nearAnimal").src = nearest.icon;
+    document.getElementById("nearAnimalName").textContent = nearest.name;
+    document.getElementById("nearAnimalTime").textContent =
+      nearest.targetTime.toFixed(2) + "秒";
+  }
+
+  showScreen("resultScreen");
+}
+
+/* みんなでかけっこ：ランキング表示 */
+
+async function showRaceResult(finalTime) {
+  document.getElementById("resultScreen").style.backgroundImage =
+    'url("animal/dassyu.png")';
+  document.getElementById("battleResult").style.display = "none";
+  document.getElementById("raceResult").style.display = "block";
+  document.querySelector(".result-heading").textContent = "みんなでかけっこ！";
+  document.getElementById("raceFinalTime").textContent = finalTime.toFixed(2);
+
+  const finishedData = await timerRef.once("value").then(snapshot => snapshot.val());
+  const playerName = (finishedData && finishedData.playerName || racePlayerName || "参加者").trim();
+  const goalTimeKey = String(finishedData && finishedData.goalTime ? finishedData.goalTime : Date.now());
+  try {
+    // 2台で同時に結果を受け取っても、同じgoalTimeのキーに保存されるので重複しない
+    await raceRecordsRef.child(goalTimeKey).set({
+      name: playerName,
+      time: Number(finalTime.toFixed(2)),
+      goalTime: Number(goalTimeKey)
+    });
+  } catch (error) {
+    console.error("ランキング記録の保存に失敗しました:", error);
+  }
+  await renderRaceRanking(playerName);
+  showScreen("resultScreen");
+}
+
+
+async function renderRaceRanking(playerName = "") {
+  const snapshot = await raceRecordsRef.once("value");
+  const records = snapshot.val() || {};
+  const bestByName = new Map();
+  Object.values(records).forEach(record => {
+    if (!record || typeof record.name !== "string" || !Number.isFinite(Number(record.time))) return;
+    const name = record.name.trim() || "参加者";
+    const time = Number(record.time);
+    const old = bestByName.get(name);
+    if (!old || time < old.time) bestByName.set(name, { name, time });
+  });
+  const ranking = Array.from(bestByName.values()).sort((a, b) =>
+    a.time !== b.time ? a.time - b.time : a.name.localeCompare(b.name, "ja")
+  ).slice(0, 9);
+  const list = document.getElementById("rankingList");
+  list.innerHTML = "";
+  ranking.forEach((item, index) => {
+    const li = document.createElement("li");
+    if (playerName && item.name === playerName) li.classList.add("player-ranking");
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "rank-name";
+    nameSpan.textContent = (index + 1) + "位　" + item.name;
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "rank-time";
+    timeSpan.textContent = item.time.toFixed(2) + " 秒";
+    li.appendChild(nameSpan);
+    li.appendChild(timeSpan);
+    list.appendChild(li);
+  });
+}
+
+
+// パスワード付きランキング全記録リセット（パスワード: 1234）
+document.getElementById("rankingResetBtn").addEventListener("click", async () => {
+  const password = prompt("ランキング記録を削除します。パスワードを入力してください。");
+  if (password === null) return;
+  if (password !== "1234") {
+    alert("パスワードが違います。");
+    return;
+  }
+  if (!confirm("保存されているランキング記録をすべて削除します。よろしいですか？")) return;
+  try {
+    await raceRecordsRef.remove();
+    await renderRaceRanking();
+    alert("ランキング記録をリセットしました。");
+  } catch (error) {
+    console.error("ランキングのリセットに失敗しました:", error);
+    alert("リセットに失敗しました。通信状態を確認してください。");
+  }
+});
+
+
+/* リセット */
+
+document.getElementById("resetBtn").addEventListener("click", async () => {
+  stopAnimalVideo();
+  clearInterval(timerInterval);
+  clearInterval(countdownInterval);
+
+  startTime = 0;
+
+  await timerRef.set({
+    mode: "battle",
+    status: "idle",
+    startTime: 0,
+    goalTime: 0,
+    animal: null
+  });
+
+  currentAnimal = null;
+  document.querySelectorAll(".animal-card").forEach(item => {
+    item.classList.remove("selected");
+  });
+  document.getElementById("startBtn").disabled = true;
+
+  document.getElementById("raceStartBtn").disabled = false;
+  document.getElementById("raceBackBtn").style.display = "none";
+  document.getElementById("gameTimer").textContent = "00.00";
+  document.getElementById("countdownText").textContent = "";
+  document.getElementById("goalBtn").disabled = true;
+
+  document.getElementById("resultScreen").style.backgroundImage =
+    'url("animal/haikei.png")';
+
+  showScreen("modeScreen");
+});
+
+/* Firebaseの状態を監視：2台のiPadで同期 */
+
+timerRef.on("value", snapshot => {
+  const data = snapshot.val();
+  if (!data) return;
+
+  clearInterval(timerInterval);
+  clearInterval(countdownInterval);
+
+  const mode = data.mode || "battle";
+
+  if (data.status === "countdown") {
+    currentMode = mode;
+    startTime = 0;
+
+    if (mode === "battle" && data.animal) {
+      currentAnimal = data.animal;
+    }
+    if (mode === "race") {
+      racePlayerName = data.playerName || racePlayerName || "参加者";
+      document.getElementById("gameIcon").style.display = "none";
+      document.getElementById("raceNameEntry").style.display = "block";
+      document.getElementById("raceNameInput").value = racePlayerName;
+      document.getElementById("raceNameInput").disabled = true;
+    } else {
+      document.getElementById("gameIcon").style.display = "block";
+      document.getElementById("raceNameEntry").style.display = "none";
+    }
+
+    showScreen("gameScreen");
+
+    document.getElementById("gameMessage").textContent =
+      "位置について！";
+
+    document.getElementById("gameIcon").src =
+      mode === "race" ? "animal/dassyu.png" : currentAnimal.icon;
+    document.getElementById("gameTimer").textContent = "00.00";
+    document.getElementById("raceStartBtn").style.display =
+      mode === "race" ? "inline-block" : "none";
+    document.getElementById("raceBackBtn").style.display =
+      mode === "race" ? "inline-block" : "none";
+    document.getElementById("raceStartBtn").disabled = true;
+    document.getElementById("goalBtn").disabled = true;
+
+    stopAnimalVideo();
+
+    countdownInterval = setInterval(async () => {
+      const remaining = data.countdownEnd - Date.now();
+
+      if (remaining > 0) {
+        document.getElementById("countdownText").textContent =
+          Math.ceil(remaining / 1000);
+      } else {
+        clearInterval(countdownInterval);
+        document.getElementById("countdownText").textContent = "スタート！";
+
+        // カウントダウン終了時刻を正式な計測開始時刻にする
+
+        await timerRef.transaction(current => {
+          if (current && current.status === "countdown") {
+            current.status = "running";
+            current.startTime = current.countdownEnd;
+          }
+          return current;
+        });
+      }
+    }, 50);
+
+    return;
+  }
+
+  if (data.status === "running") {
+    currentMode = mode;
+    startTime = data.startTime;
+
+    if (mode === "battle" && data.animal) {
+      currentAnimal = data.animal;
+    }
+    if (mode === "race") {
+      racePlayerName = data.playerName || racePlayerName || "参加者";
+      document.getElementById("gameIcon").style.display = "none";
+      document.getElementById("raceNameEntry").style.display = "block";
+      document.getElementById("raceNameInput").value = racePlayerName;
+      document.getElementById("raceNameInput").disabled = true;
+    } else {
+      document.getElementById("gameIcon").style.display = "block";
+      document.getElementById("raceNameEntry").style.display = "none";
+    }
+
+    showScreen("gameScreen");
+
+    document.getElementById("raceStartBtn").style.display =
+      mode === "race" ? "inline-block" : "none";
+
+    document.getElementById("raceBackBtn").style.display =
+      mode === "race" ? "inline-block" : "none";
+
+    document.getElementById("raceStartBtn").disabled = true;
+    document.getElementById("goalBtn").disabled = false;
+    document.getElementById("countdownText").textContent =
+      mode === "race" ? "スタート！" : "";
+
+    document.getElementById("gameIcon").src =
+      mode === "race" ? "animal/dassyu.png" : currentAnimal.icon;
+
+    document.getElementById("gameMessage").textContent =
+      mode === "race" ? "ゴールボタンを押してね！" :
+      "動物より速くゴールしよう！";
+
+    document.getElementById("gameIcon").classList.add("running");
+
+    if (mode === "battle" && currentAnimal) {
+      playAnimalVideo(currentAnimal.id);
+    }
+
+    timerInterval = setInterval(() => {
+      const elapsed = (Date.now() - startTime) / 1000;
+
+      document.getElementById("gameTimer").textContent =
+        Math.max(0, elapsed).toFixed(2);
+    }, 20);
+
+    return;
+  }
+
+  if (data.status === "finished") {
+    const finalTime = Math.max(
+      0,
+      (data.goalTime - data.startTime) / 1000
+    );
+
+    document.getElementById("raceStartBtn").disabled = false;
+    document.getElementById("goalBtn").disabled = true;
+    document.getElementById("countdownText").textContent = "";
+    document.getElementById("gameIcon").classList.remove("running");
+
+    if (mode === "race") {
+      racePlayerName = data.playerName || racePlayerName || "参加者";
+      showRaceResult(finalTime);
+    } else {
+      const targetAnimal = data.animal || currentAnimal;
+      currentAnimal = targetAnimal;
+      showBattleResult(finalTime, targetAnimal);
+    }
+
+    return;
+  }
+
+  if (data.status === "idle") {
+    stopAnimalVideo();
+    startTime = 0;
+    document.getElementById("gameTimer").textContent = "00.00";
+    document.getElementById("countdownText").textContent = "";
+    document.getElementById("raceStartBtn").disabled = false;
+    document.getElementById("raceBackBtn").style.display = "none";
+    document.getElementById("goalBtn").disabled = true;
+    document.getElementById("gameIcon").classList.remove("running");
+    document.getElementById("gameIcon").style.display = "block";
+    document.getElementById("raceNameEntry").style.display = "none";
+    document.getElementById("raceNameInput").disabled = false;
+    document.getElementById("raceNameInput").value = "";
+    racePlayerName = "";
+
+    showScreen("modeScreen");
+  }
+});
+
+
+/* 結果画面レイアウト調整：操作中のみ対象を掴める。UIは常に操作可能 */
+(() => {
+ const screen=document.getElementById('resultScreen');
+ const editBtn=document.getElementById('layoutEditBtn');
+ const panel=document.getElementById('layoutEditorPanel');
+ const closeBtn=document.getElementById('layoutEditCloseBtn');
+ const moveTab=document.getElementById('editorMoveTab');
+ const saveTab=document.getElementById('editorSaveTab');
+ const moveContent=document.getElementById('editorMoveContent');
+ const saveContent=document.getElementById('editorSaveContent');
+ const saveBtn=document.getElementById('layoutSaveBtn');
+ const output=document.getElementById('layoutCoordinates');
+ const items=[...screen.querySelectorAll('[data-layout-edit]')];
+ let editing=false,selected=null,drag=null,resize=null,handle=null;
+ function removeHandle(){if(handle){handle.remove();handle=null;}}
+ function placeHandle(el){if(!handle)return;const r=el.getBoundingClientRect(),b=screen.getBoundingClientRect();handle.style.left=(r.right-b.left-12)+'px';handle.style.top=(r.bottom-b.top-12)+'px';}
+ function choose(el){if(selected)selected.classList.remove('layout-selected');selected=el;el.classList.add('layout-selected');removeHandle();handle=document.createElement('div');handle.className='layout-resize-handle';handle.title='ドラッグしてサイズ変更';screen.appendChild(handle);placeHandle(el);
+  handle.addEventListener('pointerdown',e=>{if(!editing)return;e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect(),b=screen.getBoundingClientRect();resize={el,x:e.clientX,y:e.clientY,w:r.width,h:r.height,bw:b.width,bh:b.height};handle.setPointerCapture(e.pointerId);});
+  handle.addEventListener('pointermove',e=>{if(!resize||resize.el!==el)return;const b=screen.getBoundingClientRect();const w=Math.max(24,resize.w+e.clientX-resize.x),h=Math.max(24,resize.h+e.clientY-resize.y);el.style.width=(w/b.width*100)+'%';el.style.height=(h/b.height*100)+'%';placeHandle(el);});
+  handle.addEventListener('pointerup',()=>resize=null);handle.addEventListener('pointercancel',()=>resize=null);
+ }
+ function begin(){editing=true;screen.classList.add('layout-editing');panel.style.display='block';editBtn.style.display='none';moveContent.style.display='block';saveContent.style.display='none';}
+ function end(){editing=false;drag=null;resize=null;screen.classList.remove('layout-editing');items.forEach(el=>el.classList.remove('layout-selected'));removeHandle();selected=null;panel.style.display='none';editBtn.style.display='block';}
+ editBtn.addEventListener('click',begin);closeBtn.addEventListener('click',end);
+ moveTab.addEventListener('click',()=>{moveContent.style.display='block';saveContent.style.display='none';});
+ saveTab.addEventListener('click',()=>{moveContent.style.display='none';saveContent.style.display='block';});
+ items.forEach(el=>{
+  el.addEventListener('pointerdown',e=>{if(!editing||e.target.closest('.layout-resize-handle'))return;e.preventDefault();choose(el);el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect(),b=screen.getBoundingClientRect();drag={el,x:e.clientX,y:e.clientY,left:r.left-b.left,top:r.top-b.top,w:r.width,h:r.height,bw:b.width,bh:b.height};});
+  el.addEventListener('pointermove',e=>{if(!drag||drag.el!==el)return;const x=Math.max(0,Math.min(drag.bw-drag.w,drag.left+e.clientX-drag.x)),y=Math.max(0,Math.min(drag.bh-drag.h,drag.top+e.clientY-drag.y));el.style.left=(x/drag.bw*100)+'%';el.style.top=(y/drag.bh*100)+'%';el.style.right='auto';el.style.bottom='auto';placeHandle(el);});
+  el.addEventListener('pointerup',()=>{if(drag&&drag.el===el)drag=null;});el.addEventListener('pointercancel',()=>drag=null);
+ });
+ saveBtn.addEventListener('click',()=>{const b=screen.getBoundingClientRect(),lines=['/* CSS：<style>内の最後に追加 */'];items.forEach(el=>{const r=el.getBoundingClientRect();lines.push(`${el.dataset.layoutEdit} { left:${((r.left-b.left)/b.width*100).toFixed(2)}%; top:${((r.top-b.top)/b.height*100).toFixed(2)}%; width:${(r.width/b.width*100).toFixed(2)}%; height:${(r.height/b.height*100).toFixed(2)}%; }`);});output.value=lines.join('\n');output.focus();output.select();try{document.execCommand('copy');}catch(err){}});
+})();
+
+/* スペースキーでもゴールボタンを押せる */
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.repeat) return;
+  const target = event.target;
+  if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+  if (document.querySelector(".screen.active.layout-editing")) return;
+  const goalBtn = document.getElementById("goalBtn");
+  if (!goalBtn || goalBtn.disabled || goalBtn.offsetParent === null) return;
+  event.preventDefault();
+  goalBtn.click();
+});
+
+
+/* 初期状態 */
+
+document.getElementById("goalBtn").disabled = true;
+document.getElementById("raceStartBtn").disabled = false;
+stopAnimalVideo();
+
+</script>
+
+</body>
+</html>
