@@ -652,17 +652,17 @@ button:disabled {
 }
 
 /* 結果画面レイアウト：指定座標 */
-/* CSS：<style>内の最後に追加 */
 .result-heading { left:4.00%; top:3.00%; width:90.00%; height:10.49%; }
 #resultBlueRect { left:58.17%; top:48.14%; width:38.00%; height:22.00%; }
 .result-animal-area { left:6.14%; top:29.17%; width:46.00%; height:51.00%; }
 .your-time-label { left:59.22%; top:50.92%; width:18.91%; height:4.70%; }
 .your-time { left:63.51%; top:57.84%; width:28.56%; height:9.73%; }
 #resultText { left:55.91%; top:36.00%; width:42.00%; height:22.00%; }
-#nearAnimal { left:41.85%; top:72.68%; width:27.29%; height:19.27%; }
+#nearAnimal { left:46.61%; top:75.77%; width:27.29%; height:19.27%; }
 .near-animal-title { left:5.63%; top:76.78%; width:25.00%; height:5.00%; }
 #nearAnimalName { left:37.34%; top:79.45%; width:20.00%; height:5.00%; }
-#nearAnimalTime { left:40.28%; top:84.84%; width:20.00%; height:5.00%; }</style>
+#nearAnimalTime { left:40.28%; top:84.84%; width:20.00%; height:5.00%; }
+</style>
 </head>
 
 <body>
@@ -719,9 +719,9 @@ button:disabled {
         <img class="animal-icon" src="animal/neko.png" alt="ネコ">
       </button>
 
-      <button class="animal-card" type="button" aria-label="ウマ"
-        onclick="selectAnimal('horse',7,'ウマ','animal/uma.png',this)">
-        <img class="animal-icon" src="animal/uma.png" alt="ウマ">
+      <button class="animal-card" type="button" aria-label="先生"
+        onclick="selectAnimal('sensei',4,'先生','animal/sensei.png',this)">
+        <img class="animal-icon" src="animal/sensei.png" alt="先生">
       </button>
 
       <button class="animal-card" type="button" aria-label="ネズミ"
@@ -739,8 +739,10 @@ button:disabled {
         <img class="animal-icon" src="animal/buta.png" alt="豚">
       </button>
 
-      <!-- 9体目のための空きスペース：画像はまだ置かない -->
-      <div class="animal-empty" aria-hidden="true"></div>
+      <button class="animal-card" type="button" aria-label="ウマ"
+        onclick="selectAnimal('horse',7,'ウマ','animal/uma.png',this)">
+        <img class="animal-icon" src="animal/uma.png" alt="ウマ">
+      </button>
     </div>
 
     <button id="startBtn" disabled>スタート！</button>
@@ -837,7 +839,7 @@ button:disabled {
 
 <!-- iPad画面の下に流す16:9アニメーション -->
 <div id="animationSection">
-  <video id="bottomAnimation" muted playsinline>
+  <video id="bottomAnimation" muted playsinline preload="metadata">
     お使いのブラウザは動画の再生に対応していません。
   </video>
 </div>
@@ -873,7 +875,8 @@ const animals = [
   { id: "horse", targetTime: 1.5, name: "ウマ", icon: "animal/uma.png" },
   { id: "mouse", targetTime: 3.5, name: "ネズミ", icon: "animal/nezumi.png" },
   { id: "risu", targetTime: 3.3, name: "リス", icon: "animal/risu.png" },
-  { id: "buta", targetTime: 4.1, name: "豚", icon: "animal/buta.png" }
+  { id: "buta", targetTime: 4.1, name: "豚", icon: "animal/buta.png" },
+  { id: "sensei", targetTime: 4, name: "先生", icon: "animal/sensei.png" }
 ];
 
 let currentAnimal = null;
@@ -882,6 +885,8 @@ let timerInterval = null;
 let countdownInterval = null;
 let startTime = 0;
 let racePlayerName = "";
+let countdownVideoEnded = false;
+let gameHasStarted = false;
 
 /*
   動物ごとの動画ファイル名設定
@@ -897,8 +902,74 @@ const animalVideoFiles = {
   horse: "uma.mp4",
   mouse: "nezumi.mp4",
   risu: "risu.mp4",
-  buta: "buta.mp4"
+  buta: "buta.mp4",
+  sensei: "sensei.mp4"
 };
+
+function showAnimalVideoPreview(animalId) {
+  const fileName = animalVideoFiles[animalId];
+  const video = document.getElementById("bottomAnimation");
+  if (!fileName || !video) return;
+
+  const videoPath = "アニメーション/" + fileName;
+  video.pause();
+  video.onended = null;
+  video.onerror = null;
+
+  if (video.dataset.currentVideo !== videoPath) {
+    video.src = videoPath;
+    video.dataset.currentVideo = videoPath;
+    video.load();
+  }
+
+  // 選択中は先頭の映像だけ表示し、再生はしない
+  const showFirstFrame = () => {
+    video.pause();
+    try { video.currentTime = 0; } catch (error) {}
+  };
+  if (video.readyState >= 2) {
+    showFirstFrame();
+  } else {
+    video.addEventListener("loadeddata", showFirstFrame, { once: true });
+  }
+}
+
+function playCountdownVideo() {
+  const video = document.getElementById("bottomAnimation");
+  if (!video) return;
+
+  countdownVideoEnded = false;
+  gameHasStarted = false;
+  const videoPath = "アニメーション/kaunt.mp4";
+  video.pause();
+  video.onended = () => {
+    countdownVideoEnded = true;
+    playVideoAfterCountdownIfReady();
+  };
+  video.onerror = () => {
+    // カウント動画が読み込めない場合も、3秒後に本編へ進める
+    countdownVideoEnded = true;
+    playVideoAfterCountdownIfReady();
+  };
+  if (video.dataset.currentVideo !== videoPath) {
+    video.src = videoPath;
+    video.dataset.currentVideo = videoPath;
+    video.load();
+  }
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(error => console.log("kaunt.mp4を再生できませんでした。", error));
+  }
+}
+
+function playVideoAfterCountdownIfReady() {
+  if (!countdownVideoEnded || !gameHasStarted) return;
+  if (currentMode === "race") {
+    playRaceVideo();
+  } else if (currentAnimal) {
+    playAnimalVideo(currentAnimal.id);
+  }
+}
 
 function playAnimalVideo(animalId) {
   const fileName = animalVideoFiles[animalId];
@@ -924,7 +995,29 @@ function playAnimalVideo(animalId) {
   }
 }
 
+function playRaceVideo() {
+  const video = document.getElementById("bottomAnimation");
+  if (!video) return;
+
+  const videoPath = "アニメーション/ALL.mp4";
+  if (video.dataset.currentVideo !== videoPath) {
+    video.pause();
+    video.src = videoPath;
+    video.dataset.currentVideo = videoPath;
+    video.load();
+  }
+
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(error => {
+      console.log("ALL.mp4を再生できませんでした。動画名と保存場所を確認してください。", error);
+    });
+  }
+}
+
 function stopAnimalVideo() {
+  countdownVideoEnded = false;
+  gameHasStarted = false;
   const video = document.getElementById("bottomAnimation");
   if (!video) return;
 
@@ -1020,7 +1113,7 @@ function selectAnimal(id, targetTime, name, icon, card) {
 
   card.classList.add("selected");
   document.getElementById("startBtn").disabled = false;
-  stopAnimalVideo();
+  showAnimalVideoPreview(id);
 }
 
 /* ひとりでかけっこスタート */
@@ -1314,7 +1407,8 @@ timerRef.on("value", snapshot => {
     document.getElementById("raceStartBtn").disabled = true;
     document.getElementById("goalBtn").disabled = true;
 
-    stopAnimalVideo();
+    // スタート操作直後は全モード共通でカウント動画を再生
+    playCountdownVideo();
 
     countdownInterval = setInterval(async () => {
       const remaining = data.countdownEnd - Date.now();
@@ -1381,9 +1475,8 @@ timerRef.on("value", snapshot => {
 
     document.getElementById("gameIcon").classList.add("running");
 
-    if (mode === "battle" && currentAnimal) {
-      playAnimalVideo(currentAnimal.id);
-    }
+    gameHasStarted = true;
+    playVideoAfterCountdownIfReady();
 
     timerInterval = setInterval(() => {
       const elapsed = (Date.now() - startTime) / 1000;
@@ -1396,6 +1489,7 @@ timerRef.on("value", snapshot => {
   }
 
   if (data.status === "finished") {
+    stopAnimalVideo();
     const finalTime = Math.max(
       0,
       (data.goalTime - data.startTime) / 1000
