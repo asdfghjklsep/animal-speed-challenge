@@ -35,15 +35,99 @@ html, body {
   width: min(100vw, 133.333vh);
   aspect-ratio: 16 / 9;
   margin: 0 auto 20px;
-  background: #111;
+  position: relative;
+  isolation: isolate;
+  /* 動画がない時・動画の透過部分に表示する基本画像 */
+  background: #111 url("animal/kihon.png") center / contain no-repeat;
   overflow: hidden;
+}
+
+#animationSection::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("animal/kihon.png") center / contain no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 5秒間操作がない時は、動画エリアにランキングを表示する
+   デザイン原寸：3840×2160px → 横幅だけ1160pxに圧縮 */
+#videoRankingScreensaver {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  background: transparent; /* ランキングの黒い背景は透過 */
+  color: #fff;
+  pointer-events: none;
+  text-align: center;
+}
+
+#animationSection.screensaver-active #videoRankingScreensaver {
+  display: block;
+}
+
+#videoRankingStage {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3840px;
+  height: 2160px;
+  padding: 70px 160px;
+  /* 動画エリア用：縦横比は維持せず、横方向だけ1/6に圧縮。縦方向は等倍 */
+  transform: translateX(-50%) scaleX(0.1666666667);
+  transform-origin: top center;
+  box-sizing: border-box;
+}
+
+#videoRankingStage h2 {
+  height: 110px;
+  margin: 0 0 35px;
+  font-size: 100px;
+  line-height: 1.1;
+}
+
+#videoRankingViewport {
+  width: 100%;
+  height: 450px;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+#videoRankingList {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+#videoRankingList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 60px;
+  margin: 18px 0;
+  padding: 24px 70px;
+  min-height: 112px;
+  border-radius: 28px;
+  background: rgba(255,255,255,.95);
+  color: #222;
+  font-size: 76px;
+  font-weight: bold;
+  line-height: 1.2;
 }
 
 #bottomAnimation {
   display: block;
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
+  background: transparent;
 }
 
 .screen {
@@ -298,7 +382,7 @@ button:disabled {
 
 /* ==========================
    結果画面
-========================== */
+\========================== */
 
 #resultScreen {
   position: absolute;
@@ -313,7 +397,7 @@ button:disabled {
 /* --------------------------
    レイヤー 4：背景の一つ前
    四角は既存のものを使用
--------------------------- */
+\-------------------------- */
 
 #resultBlueRect {
   position: absolute;
@@ -375,7 +459,7 @@ button:disabled {
 
 /* --------------------------
    レイヤー 2：文字
--------------------------- */
+\-------------------------- */
 
 .result-heading {
   position: absolute;
@@ -446,7 +530,7 @@ button:disabled {
 
 /* --------------------------
    レイヤー 1：動物画像 最前面
--------------------------- */
+\-------------------------- */
 
 .result-animal-area {
   position: absolute;
@@ -473,16 +557,25 @@ button:disabled {
 
 /* --------------------------
    みんなでかけっこランキング
--------------------------- */
+\-------------------------- */
 
 #raceResult {
   display: none;
   position: absolute;
   inset: 0;
   padding: 75px 35px 25px;
-  overflow: auto;
+  overflow: hidden;
   text-align: center;
   z-index: 5;
+}
+
+
+#rankingViewport {
+  width: 100%;
+  height: calc(100% - 190px);
+  overflow: hidden;
+  margin: 0 auto;
+  touch-action: pan-y;
 }
 
 #raceResult h2 {
@@ -490,11 +583,6 @@ button:disabled {
   margin: 0 0 10px;
 }
 
-#raceResult .race-final-time {
-  font-size: 24px;
-  font-weight: bold;
-  margin-bottom: 12px;
-}
 
 #rankingList {
   width: 85%;
@@ -541,12 +629,13 @@ button:disabled {
 
 .rank-time {
   font-family: monospace;
+
   white-space: nowrap;
 }
 
 /* --------------------------
    リセットボタン
--------------------------- */
+\-------------------------- */
 
 #resetBtn {
   position: absolute;
@@ -562,7 +651,7 @@ button:disabled {
 
 /* --------------------------
    レイアウト調整ボタン
--------------------------- */
+\-------------------------- */
 
 #layoutEditBtn {
   position: absolute;
@@ -658,7 +747,7 @@ button:disabled {
 .your-time-label { left:59.22%; top:50.92%; width:18.91%; height:4.70%; }
 .your-time { left:63.51%; top:57.84%; width:28.56%; height:9.73%; }
 #resultText { left:55.91%; top:36.00%; width:42.00%; height:22.00%; }
-#nearAnimal { left:46.61%; top:75.77%; width:27.29%; height:19.27%; }
+#nearAnimal { left:42.32%; top:72.82%; width:27.29%; height:19.27%; }
 .near-animal-title { left:5.63%; top:76.78%; width:25.00%; height:5.00%; }
 #nearAnimalName { left:37.34%; top:79.45%; width:20.00%; height:5.00%; }
 #nearAnimalTime { left:40.28%; top:84.84%; width:20.00%; height:5.00%; }
@@ -700,22 +789,22 @@ button:disabled {
     <div class="animal-select">
       <button class="animal-card" type="button"
         aria-label="チーター"
-        onclick="selectAnimal('cheetah',5,'チーター','animal/tora.png',this)">
-        <img class="animal-icon" src="animal/tora.png" alt="チーター">
+        onclick="selectAnimal('cheetah',0.7,'トラ','animal/tora.png',this)">
+        <img class="animal-icon" src="animal/tora.png" alt="トラ">
       </button>
 
       <button class="animal-card" type="button" aria-label="うさぎ"
-        onclick="selectAnimal('rabbit',10,'うさぎ','animal/usagi.png',this)">
+        onclick="selectAnimal('rabbit',2.5,'うさぎ','animal/usagi.png',this)">
         <img class="animal-icon" src="animal/usagi.png" alt="うさぎ">
       </button>
 
       <button class="animal-card" type="button" aria-label="カメ"
-        onclick="selectAnimal('turtle',20,'カメ','animal/kame.png',this)">
+        onclick="selectAnimal('turtle',45,'カメ','animal/kame.png',this)">
         <img class="animal-icon" src="animal/kame.png" alt="カメ">
       </button>
 
       <button class="animal-card" type="button" aria-label="ネコ"
-        onclick="selectAnimal('cat',8,'ネコ','animal/neko.png',this)">
+        onclick="selectAnimal('cat',2,'ネコ','animal/neko.png',this)">
         <img class="animal-icon" src="animal/neko.png" alt="ネコ">
       </button>
 
@@ -725,12 +814,12 @@ button:disabled {
       </button>
 
       <button class="animal-card" type="button" aria-label="ネズミ"
-        onclick="selectAnimal('mouse',18,'ネズミ','animal/nezumi.png',this)">
+        onclick="selectAnimal('mouse',3,'ネズミ','animal/nezumi.png',this)">
         <img class="animal-icon" src="animal/nezumi.png" alt="ネズミ">
       </button>
 
       <button class="animal-card" type="button" aria-label="リス"
-        onclick="selectAnimal('risu',9,'リス','animal/risu.png',this)">
+        onclick="selectAnimal('risu',3.3,'リス','animal/risu.png',this)">
         <img class="animal-icon" src="animal/risu.png" alt="リス">
       </button>
 
@@ -740,7 +829,7 @@ button:disabled {
       </button>
 
       <button class="animal-card" type="button" aria-label="ウマ"
-        onclick="selectAnimal('horse',7,'ウマ','animal/uma.png',this)">
+        onclick="selectAnimal('horse',1.5,'ウマ','animal/uma.png',this)">
         <img class="animal-icon" src="animal/uma.png" alt="ウマ">
       </button>
     </div>
@@ -756,7 +845,7 @@ button:disabled {
     <!-- みんなでかけっこ専用の戻るボタン -->
     <button id="raceBackBtn" class="back-button"
       style="display:none" onclick="backToModeScreen()">
-      ← モード選択に戻る
+      ←戻る
     </button>
 
     <p class="game-message" id="gameMessage">
@@ -767,7 +856,7 @@ button:disabled {
       <img id="gameIcon" class="running"
         src="animal/tora.png" alt="動物">
       <div id="raceNameEntry">
-        <label for="raceNameInput">参加する名前を入力してね</label>
+        <label for="raceNameInput">名前を入力してね</label>
         <input id="raceNameInput" type="text" maxlength="20" placeholder="名前" autocomplete="off">
       </div>
     </div>
@@ -818,11 +907,10 @@ button:disabled {
     <!-- みんなでかけっこ用のランキング -->
 
     <div id="raceResult">
-      <h2>🏆 かけっこランキング</h2>
-      <div class="race-final-time">
-        あなたのタイム：<span id="raceFinalTime">0.00</span> 秒
+      <h2>🏆 ランキング</h2>
+       <div id="rankingViewport">
+        <ol id="rankingList"></ol>
       </div>
-      <ol id="rankingList"></ol>
       <button id="rankingResetBtn" type="button">ランキング記録をリセット</button>
     </div>
 <button id="resetBtn"></button>
@@ -842,6 +930,12 @@ button:disabled {
   <video id="bottomAnimation" muted playsinline preload="metadata">
     お使いのブラウザは動画の再生に対応していません。
   </video>
+  <div id="videoRankingScreensaver" aria-hidden="true">
+    <div id="videoRankingStage">
+      <h2>🏆 みんなでかけっこ ランキング</h2>
+      <div id="videoRankingViewport"><ol id="videoRankingList"></ol></div>
+    </div>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -868,12 +962,12 @@ const raceRecordsRef = firebase.database().ref("raceRecords");
 /* 動物の目標タイム */
 
 const animals = [
-  { id: "cheetah", targetTime: 1, name: "チーター", icon: "animal/tora.png" },
+  { id: "cheetah", targetTime: 0.7, name: "トラ", icon: "animal/tora.png" },
   { id: "rabbit", targetTime: 2.5, name: "うさぎ", icon: "animal/usagi.png" },
-  { id: "turtle", targetTime: 10, name: "カメ", icon: "animal/kame.png" },
+  { id: "turtle", targetTime: 45, name: "カメ", icon: "animal/kame.png" },
   { id: "cat", targetTime: 2, name: "ネコ", icon: "animal/neko.png" },
   { id: "horse", targetTime: 1.5, name: "ウマ", icon: "animal/uma.png" },
-  { id: "mouse", targetTime: 3.5, name: "ネズミ", icon: "animal/nezumi.png" },
+  { id: "mouse", targetTime: 3, name: "ネズミ", icon: "animal/nezumi.png" },
   { id: "risu", targetTime: 3.3, name: "リス", icon: "animal/risu.png" },
   { id: "buta", targetTime: 4.1, name: "豚", icon: "animal/buta.png" },
   { id: "sensei", targetTime: 4, name: "先生", icon: "animal/sensei.png" }
@@ -887,6 +981,15 @@ let startTime = 0;
 let racePlayerName = "";
 let countdownVideoEnded = false;
 let gameHasStarted = false;
+let playedMainVideoForRun = false;
+
+// ランキングの自動スライド制御
+let rankingSlideTimer = null;
+let rankingSlideFrame = null;
+let rankingSliding = false;
+let allRaceRanking = [];
+let rankingLastFrameTime = 0;
+let rankingCurrentPlayerName = "";
 
 /*
   動物ごとの動画ファイル名設定
@@ -905,6 +1008,116 @@ const animalVideoFiles = {
   buta: "buta.mp4",
   sensei: "sensei.mp4"
 };
+
+// 5秒間操作がなければ、動画エリアに「みんなでかけっこ」のランキングを流す
+let videoScreensaverTimer = null;
+let videoScreensaverAllowed = true;
+let videoRankingFrame = null;
+let videoRankingLastFrame = 0;
+let videoRankingData = [];
+
+function stopVideoRankingScreensaver() {
+  const section = document.getElementById("animationSection");
+  const viewport = document.getElementById("videoRankingViewport");
+  section?.classList.remove("screensaver-active");
+  if (videoRankingFrame) cancelAnimationFrame(videoRankingFrame);
+  videoRankingFrame = null;
+  videoRankingLastFrame = 0;
+  if (viewport) viewport.scrollTop = 0;
+}
+
+async function showVideoRankingScreensaver() {
+  const section = document.getElementById("animationSection");
+  const video = document.getElementById("bottomAnimation");
+  const list = document.getElementById("videoRankingList");
+  const viewport = document.getElementById("videoRankingViewport");
+  if (!section || !video || !list || !viewport) return;
+  // 動画エリア用ランキングの表示窓。横方向の圧縮率は #videoRankingStage 側で指定
+  viewport.style.height = Math.max(240, section.clientHeight - 215) + "px";
+  // ゲーム動画の再生中にはランキングを重ねない
+  if (!video.paused && !video.ended && video.currentSrc) return;
+
+  try {
+    const snapshot = await raceRecordsRef.once("value");
+    const records = snapshot.val() || {};
+    const bestByName = new Map();
+    Object.values(records).forEach(record => {
+      if (!record || typeof record.name !== "string" || !Number.isFinite(Number(record.time))) return;
+      const name = record.name.trim() || "参加者";
+      const time = Number(record.time);
+      const previous = bestByName.get(name);
+      if (!previous || time < previous.time) bestByName.set(name, { name, time });
+    });
+    videoRankingData = Array.from(bestByName.values()).sort((a, b) =>
+      a.time !== b.time ? a.time - b.time : a.name.localeCompare(b.name, "ja")
+    );
+  } catch (error) {
+    console.error("スクリーンセーバー用ランキングの取得に失敗しました:", error);
+    return;
+  }
+
+  if (!videoRankingData.length) {
+    list.innerHTML = '<li style="justify-content:center">ランキングデータはありません</li>';
+  } else {
+    list.innerHTML = "";
+    videoRankingData.forEach((item, index) => {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = `${index + 1}位　${item.name}`;
+      const time = document.createElement("span");
+      time.textContent = `${item.time.toFixed(2)} 秒`;
+      li.append(name, time);
+      list.appendChild(li);
+    });
+  }
+
+  // 操作が入っていない状態が続いている場合だけ表示
+  if (video.paused || video.ended || !video.currentSrc) {
+    section.classList.add("screensaver-active");
+    viewport.scrollTop = 0;
+    videoRankingLastFrame = 0;
+    const scroll = timestamp => {
+      if (!section.classList.contains("screensaver-active")) return;
+      if (!videoRankingLastFrame) videoRankingLastFrame = timestamp;
+      const delta = Math.min(50, timestamp - videoRankingLastFrame);
+      videoRankingLastFrame = timestamp;
+      const maxScroll = viewport.scrollHeight - viewport.clientHeight;
+      if (maxScroll > 0) {
+        viewport.scrollTop += delta * 0.055;
+        if (viewport.scrollTop >= maxScroll) {
+          viewport.scrollTop = 0;
+          videoRankingLastFrame = timestamp;
+        }
+      }
+      videoRankingFrame = requestAnimationFrame(scroll);
+    };
+    videoRankingFrame = requestAnimationFrame(scroll);
+  }
+}
+
+function resetVideoScreensaverTimer() {
+  const section = document.getElementById("animationSection");
+  if (!section) return;
+  stopVideoRankingScreensaver();
+  if (videoScreensaverTimer) {
+    clearTimeout(videoScreensaverTimer);
+    videoScreensaverTimer = null;
+  }
+  // モード選択後は、ゴールが押されるまでランキングを表示しない
+  if (!videoScreensaverAllowed) return;
+  videoScreensaverTimer = setTimeout(showVideoRankingScreensaver, 5000);
+}
+
+document.addEventListener("pointerdown", resetVideoScreensaverTimer, true);
+document.addEventListener("keydown", resetVideoScreensaverTimer, true);
+document.addEventListener("touchstart", resetVideoScreensaverTimer, { passive: true, capture: true });
+const screensaverVideo = document.getElementById("bottomAnimation");
+screensaverVideo.addEventListener("play", stopVideoRankingScreensaver);
+screensaverVideo.addEventListener("pause", resetVideoScreensaverTimer);
+screensaverVideo.addEventListener("ended", resetVideoScreensaverTimer);
+screensaverVideo.addEventListener("emptied", resetVideoScreensaverTimer);
+// 初回起動時も5秒後から待機スクリーンセーバーを開始
+resetVideoScreensaverTimer();
 
 function showAnimalVideoPreview(animalId) {
   const fileName = animalVideoFiles[animalId];
@@ -940,6 +1153,9 @@ function playCountdownVideo() {
 
   countdownVideoEnded = false;
   gameHasStarted = false;
+  playedMainVideoForRun = false;
+  video.loop = false;
+  video.removeAttribute("loop");
   const videoPath = "アニメーション/kaunt.mp4";
   video.pause();
   video.onended = () => {
@@ -972,12 +1188,23 @@ function playVideoAfterCountdownIfReady() {
 }
 
 function playAnimalVideo(animalId) {
+  if (playedMainVideoForRun) return;
+  playedMainVideoForRun = true;
+
   const fileName = animalVideoFiles[animalId];
   const video = document.getElementById("bottomAnimation");
 
   if (!fileName || !video) return;
 
   const videoPath = "アニメーション/" + fileName;
+  video.loop = false;
+  video.removeAttribute("loop");
+  video.onended = () => {
+    video.pause();
+    video.removeAttribute("src");
+    delete video.dataset.currentVideo;
+    video.load();
+  };
 
   // 同じ動画なら読み込み直さず、そのまま再生
   if (video.dataset.currentVideo !== videoPath) {
@@ -996,10 +1223,21 @@ function playAnimalVideo(animalId) {
 }
 
 function playRaceVideo() {
+  if (playedMainVideoForRun) return;
+  playedMainVideoForRun = true;
+
   const video = document.getElementById("bottomAnimation");
   if (!video) return;
 
   const videoPath = "アニメーション/ALL.mp4";
+  video.loop = false;
+  video.removeAttribute("loop");
+  video.onended = () => {
+    video.pause();
+    video.removeAttribute("src");
+    delete video.dataset.currentVideo;
+    video.load();
+  };
   if (video.dataset.currentVideo !== videoPath) {
     video.pause();
     video.src = videoPath;
@@ -1018,6 +1256,7 @@ function playRaceVideo() {
 function stopAnimalVideo() {
   countdownVideoEnded = false;
   gameHasStarted = false;
+  playedMainVideoForRun = false;
   const video = document.getElementById("bottomAnimation");
   if (!video) return;
 
@@ -1042,6 +1281,8 @@ function showScreen(screenId) {
 
 function selectMode(mode) {
   currentMode = mode;
+  videoScreensaverAllowed = false;
+  resetVideoScreensaverTimer();
 
   if (mode === "battle") {
     document.getElementById("raceBackBtn").style.display = "none";
@@ -1072,6 +1313,9 @@ function selectMode(mode) {
 /* みんなでかけっこ画面からモード選択に戻る */
 
 async function backToModeScreen() {
+  videoScreensaverAllowed = true;
+  resetVideoScreensaverTimer();
+  stopRankingSlide();
   stopAnimalVideo();
   clearInterval(timerInterval);
   clearInterval(countdownInterval);
@@ -1183,6 +1427,8 @@ document.getElementById("goalBtn").addEventListener("click", async () => {
 
     if (result.committed) {
       console.log("ゴール成功！");
+      videoScreensaverAllowed = true;
+      resetVideoScreensaverTimer();
     } else {
       console.log("ゴール処理は中止されました。現在の状態:", result.snapshot.val());
     }
@@ -1251,18 +1497,19 @@ function showBattleResult(finalTime, targetAnimal) {
 /* みんなでかけっこ：ランキング表示 */
 
 async function showRaceResult(finalTime) {
+  stopRankingSlide();
   document.getElementById("resultScreen").style.backgroundImage =
     'url("animal/dassyu.png")';
   document.getElementById("battleResult").style.display = "none";
   document.getElementById("raceResult").style.display = "block";
   document.querySelector(".result-heading").textContent = "みんなでかけっこ！";
-  document.getElementById("raceFinalTime").textContent = finalTime.toFixed(2);
 
   const finishedData = await timerRef.once("value").then(snapshot => snapshot.val());
   const playerName = (finishedData && finishedData.playerName || racePlayerName || "参加者").trim();
+  rankingCurrentPlayerName = playerName;
   const goalTimeKey = String(finishedData && finishedData.goalTime ? finishedData.goalTime : Date.now());
+
   try {
-    // 2台で同時に結果を受け取っても、同じgoalTimeのキーに保存されるので重複しない
     await raceRecordsRef.child(goalTimeKey).set({
       name: playerName,
       time: Number(finalTime.toFixed(2)),
@@ -1271,15 +1518,22 @@ async function showRaceResult(finalTime) {
   } catch (error) {
     console.error("ランキング記録の保存に失敗しました:", error);
   }
+
   await renderRaceRanking(playerName);
   showScreen("resultScreen");
-}
 
+  // みんなでかけっこの結果画面は自動スクロールせず、表示位置を固定する
+  stopRankingSlide();
+  const rankingViewport = document.getElementById("rankingViewport");
+  if (rankingViewport) rankingViewport.scrollTop = 0;
+  renderRankingItems(allRaceRanking.slice(0, 9), rankingCurrentPlayerName);
+}
 
 async function renderRaceRanking(playerName = "") {
   const snapshot = await raceRecordsRef.once("value");
   const records = snapshot.val() || {};
   const bestByName = new Map();
+
   Object.values(records).forEach(record => {
     if (!record || typeof record.name !== "string" || !Number.isFinite(Number(record.time))) return;
     const name = record.name.trim() || "参加者";
@@ -1287,29 +1541,106 @@ async function renderRaceRanking(playerName = "") {
     const old = bestByName.get(name);
     if (!old || time < old.time) bestByName.set(name, { name, time });
   });
-  const ranking = Array.from(bestByName.values()).sort((a, b) =>
+
+  allRaceRanking = Array.from(bestByName.values()).sort((a, b) =>
     a.time !== b.time ? a.time - b.time : a.name.localeCompare(b.name, "ja")
-  ).slice(0, 9);
+  );
+
+  rankingCurrentPlayerName = playerName || rankingCurrentPlayerName;
+  renderRankingItems(allRaceRanking.slice(0, 9), rankingCurrentPlayerName);
+}
+
+function renderRankingItems(ranking, playerName = "") {
   const list = document.getElementById("rankingList");
   list.innerHTML = "";
+
   ranking.forEach((item, index) => {
     const li = document.createElement("li");
     if (playerName && item.name === playerName) li.classList.add("player-ranking");
+
     const nameSpan = document.createElement("span");
     nameSpan.className = "rank-name";
     nameSpan.textContent = (index + 1) + "位　" + item.name;
+
     const timeSpan = document.createElement("span");
     timeSpan.className = "rank-time";
     timeSpan.textContent = item.time.toFixed(2) + " 秒";
+
     li.appendChild(nameSpan);
     li.appendChild(timeSpan);
     list.appendChild(li);
   });
 }
 
+function stopRankingSlide() {
+  if (rankingSlideTimer) {
+    clearTimeout(rankingSlideTimer);
+    rankingSlideTimer = null;
+  }
+  if (rankingSlideFrame) {
+    cancelAnimationFrame(rankingSlideFrame);
+    rankingSlideFrame = null;
+  }
+
+  rankingSliding = false;
+  rankingLastFrameTime = 0;
+
+  const viewport = document.getElementById("rankingViewport");
+  if (viewport) viewport.scrollTop = 0;
+
+  if (allRaceRanking.length) {
+    renderRankingItems(allRaceRanking.slice(0, 9), rankingCurrentPlayerName);
+  }
+}
+
+function startRankingSlide(playerName = "") {
+  const viewport = document.getElementById("rankingViewport");
+  const list = document.getElementById("rankingList");
+  if (!viewport || !list || allRaceRanking.length <= 9) return;
+
+  rankingCurrentPlayerName = playerName || rankingCurrentPlayerName;
+  rankingSliding = true;
+  rankingLastFrameTime = 0;
+  viewport.scrollTop = 0;
+  renderRankingItems(allRaceRanking, rankingCurrentPlayerName);
+
+  // 描画後の実寸でスクロール範囲を取得する
+  requestAnimationFrame(() => {
+    if (!rankingSliding) return;
+
+    const step = timestamp => {
+      if (!rankingSliding) return;
+
+      if (!rankingLastFrameTime) rankingLastFrameTime = timestamp;
+      const delta = Math.min(50, timestamp - rankingLastFrameTime);
+      rankingLastFrameTime = timestamp;
+
+      // 約35px/秒で、10位以降も最後まで見えるように流す
+      viewport.scrollTop += delta * 0.055;
+
+      const maxScroll = viewport.scrollHeight - viewport.clientHeight;
+      if (maxScroll > 0 && viewport.scrollTop >= maxScroll) {
+        // 最後まで流れたら少し間を置いて先頭に戻す
+        viewport.scrollTop = 0;
+        rankingLastFrameTime = timestamp;
+      }
+
+      rankingSlideFrame = requestAnimationFrame(step);
+    };
+
+    rankingSlideFrame = requestAnimationFrame(step);
+  });
+}
+
+// ランキング画面を押したら自動スライドを止め、1～9位に戻す
+document.getElementById("resultScreen").addEventListener("pointerdown", event => {
+  if (event.target.closest("#rankingResetBtn")) return;
+  if (rankingSliding || rankingSlideTimer) stopRankingSlide();
+});
 
 // パスワード付きランキング全記録リセット（パスワード: 1234）
 document.getElementById("rankingResetBtn").addEventListener("click", async () => {
+  stopRankingSlide();
   const password = prompt("ランキング記録を削除します。パスワードを入力してください。");
   if (password === null) return;
   if (password !== "1234") {
@@ -1331,6 +1662,9 @@ document.getElementById("rankingResetBtn").addEventListener("click", async () =>
 /* リセット */
 
 document.getElementById("resetBtn").addEventListener("click", async () => {
+  videoScreensaverAllowed = true;
+  resetVideoScreensaverTimer();
+  stopRankingSlide();
   stopAnimalVideo();
   clearInterval(timerInterval);
   clearInterval(countdownInterval);
@@ -1476,7 +1810,11 @@ timerRef.on("value", snapshot => {
     document.getElementById("gameIcon").classList.add("running");
 
     gameHasStarted = true;
-    playVideoAfterCountdownIfReady();
+    if (mode === "race") {
+      playRaceVideo();
+    } else if (currentAnimal) {
+      playAnimalVideo(currentAnimal.id);
+    }
 
     timerInterval = setInterval(() => {
       const elapsed = (Date.now() - startTime) / 1000;
@@ -1583,7 +1921,9 @@ document.addEventListener("keydown", (event) => {
 
 document.getElementById("goalBtn").disabled = true;
 document.getElementById("raceStartBtn").disabled = false;
+document.getElementById("bottomAnimation").loop = false;
 stopAnimalVideo();
+resetVideoScreensaverTimer();
 
 </script>
 
